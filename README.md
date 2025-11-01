@@ -46,7 +46,23 @@ A fully configurable Discord bot that monitors user online status and sends aler
 
 ### 4. Configuration
 
-#### 4.1 Environment Variables
+#### 4.1 Bot Settings
+
+Edit `config.json` to configure monitoring intervals:
+
+```json
+{
+  "monitoring": {
+    "check_interval_minutes": 5,
+    "alert_cooldown_hours": 1
+  }
+}
+```
+
+- `check_interval_minutes`: How often to check user status (default: 5 minutes)
+- `alert_cooldown_hours`: How long to wait before sending another alert for the same offline users (default: 1 hour)
+
+#### 4.2 Environment Variables
 
 Edit the `.env` file and replace `YOUR_DISCORD_BOT_TOKEN_HERE` with your actual bot token:
 
@@ -54,7 +70,7 @@ Edit the `.env` file and replace `YOUR_DISCORD_BOT_TOKEN_HERE` with your actual 
 DISCORD_TOKEN=your_actual_bot_token_here
 ```
 
-#### 4.2 Users Configuration
+#### 4.3 Users Configuration
 
 Edit `users.json` to specify which Discord users to monitor:
 
@@ -71,7 +87,7 @@ Edit `users.json` to specify which Discord users to monitor:
 1. Enable Developer Mode in Discord (User Settings > Advanced > Developer Mode)
 2. Right-click on a user and select "Copy User ID"
 
-#### 4.3 Alert Recipients Configuration
+#### 4.4 Alert Recipients Configuration
 
 Edit `alert.json` to specify who should receive alerts:
 
@@ -148,6 +164,7 @@ The bot provides detailed logging information to help with troubleshooting:
 ```
 Kriid-HealthChecker/
 ├── bot.py              # Main bot script
+├── config.json         # Bot configuration (intervals and settings)
 ├── users.json          # Users to monitor configuration
 ├── alert.json          # Alert recipients configuration
 ├── .env               # Environment variables (Discord token)

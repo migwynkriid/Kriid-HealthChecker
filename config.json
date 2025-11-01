@@ -1,0 +1,10 @@
+{
+  "monitoring": {
+    "check_interval_minutes": 5,
+    "alert_cooldown_hours": 1
+  },
+  "_comments": {
+    "check_interval_minutes": "How often to check user status (in minutes). Default: 5 minutes",
+    "alert_cooldown_hours": "How long to wait before sending another alert for the same offline users (in hours). Default: 1 hour"
+  }
+}

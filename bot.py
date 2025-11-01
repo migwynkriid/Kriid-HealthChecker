@@ -25,17 +25,44 @@ class HealthCheckerBot(commands.Bot):
         
         # Store last alert times to implement cooldown
         self.last_alerts = {}
-        self.alert_cooldown = timedelta(hours=1)
         
         # Configuration files
         self.users_config_file = 'users.json'
         self.alerts_config_file = 'alert.json'
+        self.config_file = 'config.json'
+        
+        # Load configuration and set intervals
+        self.load_bot_config()
+        
+    def load_bot_config(self):
+        """Load bot configuration from config.json"""
+        config = self.load_config(self.config_file)
+        monitoring_config = config.get('monitoring', {})
+        
+        # Set default values if not found in config
+        self.check_interval_minutes = monitoring_config.get('check_interval_minutes', 5)
+        self.alert_cooldown_hours = monitoring_config.get('alert_cooldown_hours', 1)
+        self.alert_cooldown = timedelta(hours=self.alert_cooldown_hours)
+        
+        logger.info(f"Configuration loaded: Check interval: {self.check_interval_minutes} minutes, Alert cooldown: {self.alert_cooldown_hours} hours")
+        
+    def start_monitoring_task(self):
+        """Start the monitoring task with configured interval"""
+        # Create the task with the configured interval
+        self.monitor_users_task = tasks.loop(minutes=self.check_interval_minutes)(self.monitor_users)
+        
+        # Add before_loop functionality
+        @self.monitor_users_task.before_loop
+        async def before_monitor_users():
+            await self.wait_until_ready()
+            logger.info("Starting user monitoring...")
         
     async def setup_hook(self):
         """Called when the bot is starting up"""
         logger.info("Bot is starting up...")
-        # Start the monitoring task
-        self.monitor_users.start()
+        # Start the monitoring task with configured interval
+        self.start_monitoring_task()
+        self.monitor_users_task.start()
         
     def load_config(self, filename):
         """Load configuration from JSON file"""
@@ -60,7 +87,6 @@ class HealthCheckerBot(commands.Bot):
         if not os.path.exists(self.alerts_config_file):
             logger.warning(f"{self.alerts_config_file} not found. Please create it.")
     
-    @tasks.loop(minutes=5)  # Check every 5 minutes
     async def monitor_users(self):
         """Monitor users and send alerts if they're offline"""
         try:
@@ -200,19 +226,15 @@ class HealthCheckerBot(commands.Bot):
         else:
             logger.error("Failed to send any alerts")
     
-    @monitor_users.before_loop
-    async def before_monitor_users(self):
-        """Wait for the bot to be ready before starting the monitoring loop"""
-        await self.wait_until_ready()
-        logger.info("Starting user monitoring...")
+
 
 # Bot commands for manual control
 @commands.command(name='check')
 async def manual_check(ctx):
     """Manually trigger a user status check"""
-    if ctx.author.id in [int(uid) for uid in bot.load_config(bot.alerts_config_file).get('alert_users', [])]:
+    if ctx.author.id in [int(uid) for uid in ctx.bot.load_config(ctx.bot.alerts_config_file).get('alert_users', [])]:
         await ctx.send("🔍 Manually triggering user status check...")
-        await bot.monitor_users()
+        await ctx.bot.monitor_users()
         await ctx.send("✅ Status check completed!")
     else:
         await ctx.send("❌ You don't have permission to use this command.")
@@ -220,9 +242,9 @@ async def manual_check(ctx):
 @commands.command(name='status')
 async def bot_status(ctx):
     """Show bot status and configuration info"""
-    if ctx.author.id in [int(uid) for uid in bot.load_config(bot.alerts_config_file).get('alert_users', [])]:
-        users_config = bot.load_config(bot.users_config_file)
-        alerts_config = bot.load_config(bot.alerts_config_file)
+    if ctx.author.id in [int(uid) for uid in ctx.bot.load_config(ctx.bot.alerts_config_file).get('alert_users', [])]:
+        users_config = ctx.bot.load_config(ctx.bot.users_config_file)
+        alerts_config = ctx.bot.load_config(ctx.bot.alerts_config_file)
         
         embed = discord.Embed(
             title="🤖 Bot Status",
@@ -244,13 +266,25 @@ async def bot_status(ctx):
         
         embed.add_field(
             name="Monitoring Active",
-            value="✅ Yes" if bot.monitor_users.is_running() else "❌ No",
+            value="✅ Yes" if hasattr(ctx.bot, 'monitor_users_task') and ctx.bot.monitor_users_task.is_running() else "❌ No",
             inline=True
         )
         
         embed.add_field(
             name="Active Cooldowns",
-            value=str(len(bot.last_alerts)),
+            value=str(len(ctx.bot.last_alerts)),
+            inline=True
+        )
+        
+        embed.add_field(
+            name="Check Interval",
+            value=f"{ctx.bot.check_interval_minutes} minutes",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="Alert Cooldown",
+            value=f"{ctx.bot.alert_cooldown_hours} hours",
             inline=True
         )
         
