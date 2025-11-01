@@ -1,0 +1,8 @@
+{
+  "users": [
+    "506216844856786974",
+    "1341757638433833021",
+    "1311428861854093352"
+  ],
+  "_comment": "Add Discord user IDs here that you want to monitor for online status. Replace the example IDs with actual Discord user IDs."
+}

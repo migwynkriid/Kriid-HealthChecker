@@ -1,0 +1,6 @@
+{
+  "alert_users": [
+    "220301180562046977"
+  ],
+  "_comment": "Add Discord user IDs here who should receive alerts when monitored users go offline. Replace the example IDs with actual Discord user IDs."
+}
